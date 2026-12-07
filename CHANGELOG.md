@@ -21,6 +21,8 @@ and this project adheres to [Break Versioning](https://www.taoensso.com/break-ve
 
 ### Fixed
 
+- Watch files when the app's path, or a watched directory, has glob characters such as `[` or `{` in it. Before, these files were never seen, so the app did not reload. (@timriley)
+
 ### Security
 
 [Unreleased]: https://github.com/hanami/reloader/compare/v3.1.0.rc1...HEAD
