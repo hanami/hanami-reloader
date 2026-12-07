@@ -8,7 +8,7 @@ RSpec.describe Hanami::Reloader::FileChecker do
 
   let(:dir) { Pathname(Dir.mktmpdir) }
 
-  after { FileUtils.remove_entry(dir) }
+  after { FileUtils.rm_rf(dir) }
 
   def write(path, content = "# frozen_string_literal: true\n")
     full = dir.join(path)
@@ -209,6 +209,36 @@ RSpec.describe Hanami::Reloader::FileChecker do
 
         expect(checker.updated?).to be(false)
         expect(checker.restart_required).to eq(["config/app.rb"])
+      end
+
+      it "sees a change in a directory whose name has glob characters" do
+        write("auth[app]/rodauth_app.rb")
+        checker = described_class.new(root: dir, dirs: %w[auth[app]])
+        touch("auth[app]/rodauth_app.rb")
+
+        expect(checker.updated?).to be(true)
+      end
+    end
+
+    context "when the root path has glob characters" do
+      # `Dir.mktmpdir` strips glob characters from its prefix, so make the dir inside it instead.
+      let(:dir) { Pathname(Dir.mktmpdir).join("my[app]{a,b}").tap(&:mkpath) }
+
+      after { FileUtils.rm_rf(dir.parent) }
+
+      it "sees a change to a watched file" do
+        file_checker
+        touch("app/greeter.rb")
+
+        expect(file_checker.updated?).to be(true)
+      end
+
+      it "does not treat settings files as reloadable" do
+        write("config/settings/default.yml", "key: value\n")
+        file_checker
+        touch("config/settings/default.yml")
+
+        expect(file_checker.updated?).to be(false)
       end
     end
 

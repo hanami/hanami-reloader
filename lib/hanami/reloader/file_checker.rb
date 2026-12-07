@@ -132,14 +132,21 @@ module Hanami
         # A template with a watched extension matches both globs, so remove the duplicates.
         #
         # One watched directory can also be inside another, which matches its files twice.
-        paths = @dirs.flat_map { |dir|
-          @globs.flat_map { |glob| Dir.glob(dir.join(glob)) }
-        }.uniq
+        paths = @dirs.flat_map { |dir| glob(dir, @globs) }.uniq
 
         # `config/app.rb` and settings files sit inside a watched directory but cannot be applied by
         # a reload, so they are excluded here and reported by {#restart_required} instead.
         # Otherwise every edit to them would both warn and trigger a reload that changes nothing.
-        signature(paths - restart_required_paths - Dir.glob(root.expand_path.join(SETTINGS_GLOB)))
+        signature(paths - restart_required_paths - glob(root.expand_path, SETTINGS_GLOB))
+      end
+
+      # Returns the absolute paths of the files in `dir` that match `patterns`.
+      #
+      # The patterns are matched relative to `dir` (via `base:`), so that glob characters in the
+      # path to `dir` itself (such as the brackets in `my[app]/`) are not read as part of the
+      # pattern. Otherwise those directories would silently match no files.
+      def glob(dir, patterns)
+        Dir.glob(patterns, base: dir).map { |path| dir.join(path).to_s }
       end
 
       def restart_required_paths
