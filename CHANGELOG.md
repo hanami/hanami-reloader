@@ -9,11 +9,11 @@ and this project adheres to [Break Versioning](https://www.taoensso.com/break-ve
 
 ### Added
 
-- Watch the directories set in `config.reloading.watch_dirs`, so an app can reload when files change outside the default `app/`, `config/`, `lib/` and `slices/`. For example, `config.reloading.watch_dirs += ["auth_app"]` for a directory loaded by a provider with its own Zeitwerk loader. (@afomera)
+- Watch the directories set in `config.reloading.watch_dirs`, so an app can reload when files change outside the default `app/`, `config/`, `lib/` and `slices/`. For example, `config.reloading.watch_dirs += ["auth_app"]` for a directory loaded by a provider with its own Zeitwerk loader. (@afomera in #43)
 
 ### Changed
 
-- Read `config.reloading.enabled` instead of `config.code_reloading` to decide whether to reload the app. This needs a Hanami version that has `config.reloading`. (@timriley)
+- Read `config.reloading.enabled` instead of `config.code_reloading` to decide whether to reload the app. This needs a Hanami version that has `config.reloading`. (@timriley in #43)
 
 ### Deprecated
 
@@ -21,7 +21,7 @@ and this project adheres to [Break Versioning](https://www.taoensso.com/break-ve
 
 ### Fixed
 
-- Watch files when the app's path, or a watched directory, has glob characters such as `[` or `{` in it. Before, these files were never seen, so the app did not reload. (@timriley)
+- Watch files when the app's path, or a watched directory, has glob characters such as `[` or `{` in it. Before, these files were never seen, so the app did not reload. (@timriley in #43)
 
 ### Security
 
