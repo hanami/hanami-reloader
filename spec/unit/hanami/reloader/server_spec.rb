@@ -18,7 +18,7 @@ RSpec.describe Hanami::Reloader::Server do
   let(:stderr) { StringIO.new }
   let(:dir) { Pathname(Dir.mktmpdir) }
 
-  let(:code_reloading) { true }
+  let(:reloading_enabled) { true }
   let(:watch_dirs) { %w[app config lib slices] }
 
   before do
@@ -32,8 +32,7 @@ RSpec.describe Hanami::Reloader::Server do
         root: dir,
         config: double(
           "config",
-          code_reloading: code_reloading,
-          reloader: double("reloader config", watch_dirs: watch_dirs)
+          reloading: double("reloading config", enabled?: reloading_enabled, watch_dirs: watch_dirs)
         )
       )
     )
@@ -65,7 +64,7 @@ RSpec.describe Hanami::Reloader::Server do
     expect(read(body)).to eq("from config.ru")
   end
 
-  context "when the app sets config.reloader.watch_dirs" do
+  context "when the app sets config.reloading.watch_dirs" do
     let(:watch_dirs) { %w[app config lib slices auth_app] }
 
     it "reloads when a file in one of those directories changes" do
@@ -95,12 +94,12 @@ RSpec.describe Hanami::Reloader::Server do
   end
 
   context "when the app has code reloading disabled" do
-    let(:code_reloading) { false }
+    let(:reloading_enabled) { false }
 
     it "warns and serves the app unwrapped" do
       call
 
-      expect(stderr.string).to include("`config.code_reloading` is false")
+      expect(stderr.string).to include("`config.reloading.enabled` is false")
       expect(rack_server.options[:app]).not_to be_a(Hanami::Reloader::Middleware)
       expect(rack_server.options[:app].call({})).to eq([200, {}, ["from config.ru"]])
     end

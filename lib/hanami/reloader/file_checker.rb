@@ -15,7 +15,7 @@ module Hanami
       # Directories whose contents {Hanami::Slice#reload} is able to pick up.
       #
       # These are the directories watched by default. An app can watch other directories by setting
-      # `config.reloader.watch_dirs`.
+      # `config.reloading.watch_dirs`.
       WATCHED_DIRS = %w[app config lib slices].freeze
 
       # Ruby files and templates, plus YAML files such as translations.

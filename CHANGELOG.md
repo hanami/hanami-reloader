@@ -9,7 +9,7 @@ and this project adheres to [Break Versioning](https://www.taoensso.com/break-ve
 
 ### Added
 
-- Watch the directories set in `config.reloader.watch_dirs`, so an app can reload when files change outside the default `app/`, `config/`, `lib/` and `slices/`. For example, `config.reloader.watch_dirs += ["auth_app"]` for a directory loaded by a provider with its own Zeitwerk loader. (@afomera)
+- Watch the directories set in `config.reloading.watch_dirs`, so an app can reload when files change outside the default `app/`, `config/`, `lib/` and `slices/`. For example, `config.reloading.watch_dirs += ["auth_app"]` for a directory loaded by a provider with its own Zeitwerk loader. (@afomera)
 
 ### Changed
 
