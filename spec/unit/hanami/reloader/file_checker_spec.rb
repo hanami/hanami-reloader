@@ -8,7 +8,7 @@ RSpec.describe Hanami::Reloader::FileChecker do
 
   let(:dir) { Pathname(Dir.mktmpdir) }
 
-  after { FileUtils.remove_entry(dir) }
+  after { FileUtils.rm_rf(dir) }
 
   def write(path, content = "# frozen_string_literal: true\n")
     full = dir.join(path)
@@ -140,6 +140,106 @@ RSpec.describe Hanami::Reloader::FileChecker do
       touch("public/assets/app.rb")
 
       expect(file_checker.updated?).to be(false)
+    end
+
+    context "with configured dirs" do
+      subject(:file_checker) { described_class.new(root: dir, dirs: dirs) }
+
+      let(:dirs) { %w[app config lib slices auth_app] }
+
+      it "sees a change in an added directory" do
+        write("auth_app/rodauth_app.rb")
+        file_checker
+        touch("auth_app/rodauth_app.rb")
+
+        expect(file_checker.updated?).to be(true)
+      end
+
+      it "sees a file added to a directory that did not exist when the server started" do
+        file_checker
+        write("auth_app/rodauth_app.rb")
+
+        expect(file_checker.updated?).to be(true)
+      end
+
+      it "applies the same extension rules as the default directories" do
+        file_checker
+        write("auth_app/assets/app.js", "content")
+        write("auth_app/templates/login.html.liquid", "content")
+
+        expect(file_checker.updated?).to be(true)
+
+        file_checker.commit!
+        touch("auth_app/assets/app.js")
+
+        expect(file_checker.updated?).to be(false)
+      end
+
+      it "still watches the default directories that are kept" do
+        file_checker
+        touch("app/greeter.rb")
+
+        expect(file_checker.updated?).to be(true)
+      end
+
+      it "does not watch a default directory that is left out" do
+        checker = described_class.new(root: dir, dirs: %w[auth_app])
+        touch("app/greeter.rb")
+
+        expect(checker.updated?).to be(false)
+      end
+
+      it "accepts absolute paths and Pathnames" do
+        other = Pathname(Dir.mktmpdir)
+        other.join("thing.rb").write("")
+        checker = described_class.new(root: dir, dirs: [other, other.to_s])
+
+        time = Time.now + 10
+        File.utime(time, time, other.join("thing.rb"))
+
+        expect(checker.updated?).to be(true)
+      ensure
+        FileUtils.remove_entry(other)
+      end
+
+      it "still leaves config/app.rb to restart_required, however config is spelled" do
+        write("config/app.rb")
+        checker = described_class.new(root: dir, dirs: %w[./config config/])
+        touch("config/app.rb")
+
+        expect(checker.updated?).to be(false)
+        expect(checker.restart_required).to eq(["config/app.rb"])
+      end
+
+      it "sees a change in a directory whose name has glob characters" do
+        write("auth[app]/rodauth_app.rb")
+        checker = described_class.new(root: dir, dirs: %w[auth[app]])
+        touch("auth[app]/rodauth_app.rb")
+
+        expect(checker.updated?).to be(true)
+      end
+    end
+
+    context "when the root path has glob characters" do
+      # `Dir.mktmpdir` strips glob characters from its prefix, so make the dir inside it instead.
+      let(:dir) { Pathname(Dir.mktmpdir).join("my[app]{a,b}").tap(&:mkpath) }
+
+      after { FileUtils.rm_rf(dir.parent) }
+
+      it "sees a change to a watched file" do
+        file_checker
+        touch("app/greeter.rb")
+
+        expect(file_checker.updated?).to be(true)
+      end
+
+      it "does not treat settings files as reloadable" do
+        write("config/settings/default.yml", "key: value\n")
+        file_checker
+        touch("config/settings/default.yml")
+
+        expect(file_checker.updated?).to be(false)
+      end
     end
 
     it "does not treat config/app.rb as reloadable, since a reload cannot apply it" do

@@ -48,15 +48,19 @@ module Hanami
       # @api private
       # @since 3.1.0
       def wrap(app)
-        unless Hanami.app.config.code_reloading
+        reloading = Hanami.app.config.reloading
+
+        unless reloading.enabled?
           @stderr.puts(
-            "WARNING: `config.code_reloading` is false, so the app cannot be reloaded. " \
+            "WARNING: `config.reloading.enabled` is false, so the app cannot be reloaded. " \
             "Starting without code reloading."
           )
           return app
         end
 
-        Middleware.new(app, file_checker: FileChecker.new(root: Hanami.app.root), stdout: @stdout)
+        file_checker = FileChecker.new(root: Hanami.app.root, dirs: reloading.watch_dirs)
+
+        Middleware.new(app, file_checker:, stdout: @stdout)
       end
     end
   end

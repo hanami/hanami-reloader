@@ -18,7 +18,8 @@ RSpec.describe Hanami::Reloader::Server do
   let(:stderr) { StringIO.new }
   let(:dir) { Pathname(Dir.mktmpdir) }
 
-  let(:code_reloading) { true }
+  let(:reloading_enabled) { true }
+  let(:watch_dirs) { %w[app config lib slices] }
 
   before do
     dir.join("config.ru").write(<<~RUBY)
@@ -26,7 +27,15 @@ RSpec.describe Hanami::Reloader::Server do
     RUBY
 
     allow(Hanami).to receive(:app).and_return(
-      double("app", root: dir, config: double("config", code_reloading: code_reloading))
+      double(
+        "app",
+        root: dir,
+        reload: nil,
+        config: double(
+          "config",
+          reloading: double("reloading config", enabled?: reloading_enabled, watch_dirs:)
+        )
+      )
     )
   end
 
@@ -56,6 +65,21 @@ RSpec.describe Hanami::Reloader::Server do
     expect(read(body)).to eq("from config.ru")
   end
 
+  context "when the app sets config.reloading.watch_dirs" do
+    let(:watch_dirs) { %w[app config lib slices auth_app] }
+
+    it "reloads when a file in one of those directories changes" do
+      dir.join("auth_app").mkpath
+
+      call
+      dir.join("auth_app/rodauth_app.rb").write("")
+      rack_server.options[:app].call({})
+
+      expect(Hanami.app).to have_received(:reload)
+      expect(stdout.string).to include("Reloaded in")
+    end
+  end
+
   it "reads the config file given by the config option" do
     dir.join("custom.ru").write(<<~RUBY)
       run ->(_env) { [200, {}, ["from custom.ru"]] }
@@ -68,12 +92,12 @@ RSpec.describe Hanami::Reloader::Server do
   end
 
   context "when the app has code reloading disabled" do
-    let(:code_reloading) { false }
+    let(:reloading_enabled) { false }
 
     it "warns and serves the app unwrapped" do
       call
 
-      expect(stderr.string).to include("`config.code_reloading` is false")
+      expect(stderr.string).to include("`config.reloading.enabled` is false")
       expect(rack_server.options[:app]).not_to be_a(Hanami::Reloader::Middleware)
       expect(rack_server.options[:app].call({})).to eq([200, {}, ["from config.ru"]])
     end
