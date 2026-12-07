@@ -30,9 +30,10 @@ RSpec.describe Hanami::Reloader::Server do
       double(
         "app",
         root: dir,
+        reload: nil,
         config: double(
           "config",
-          reloading: double("reloading config", enabled?: reloading_enabled, watch_dirs: watch_dirs)
+          reloading: double("reloading config", enabled?: reloading_enabled, watch_dirs:)
         )
       )
     )
@@ -68,9 +69,6 @@ RSpec.describe Hanami::Reloader::Server do
     let(:watch_dirs) { %w[app config lib slices auth_app] }
 
     it "reloads when a file in one of those directories changes" do
-      allow(Hanami).to receive(:app).and_return(
-        double("app", root: dir, reload: nil, config: Hanami.app.config)
-      )
       dir.join("auth_app").mkpath
 
       call
