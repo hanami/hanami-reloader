@@ -19,6 +19,7 @@ RSpec.describe Hanami::Reloader::Server do
   let(:dir) { Pathname(Dir.mktmpdir) }
 
   let(:code_reloading) { true }
+  let(:watch_dirs) { %w[app config lib slices] }
 
   before do
     dir.join("config.ru").write(<<~RUBY)
@@ -26,7 +27,15 @@ RSpec.describe Hanami::Reloader::Server do
     RUBY
 
     allow(Hanami).to receive(:app).and_return(
-      double("app", root: dir, config: double("config", code_reloading: code_reloading))
+      double(
+        "app",
+        root: dir,
+        config: double(
+          "config",
+          code_reloading: code_reloading,
+          reloader: double("reloader config", watch_dirs: watch_dirs)
+        )
+      )
     )
   end
 
@@ -54,6 +63,24 @@ RSpec.describe Hanami::Reloader::Server do
     status, _headers, body = app.call({})
     expect(status).to eq(200)
     expect(read(body)).to eq("from config.ru")
+  end
+
+  context "when the app sets config.reloader.watch_dirs" do
+    let(:watch_dirs) { %w[app config lib slices auth_app] }
+
+    it "reloads when a file in one of those directories changes" do
+      allow(Hanami).to receive(:app).and_return(
+        double("app", root: dir, reload: nil, config: Hanami.app.config)
+      )
+      dir.join("auth_app").mkpath
+
+      call
+      dir.join("auth_app/rodauth_app.rb").write("")
+      rack_server.options[:app].call({})
+
+      expect(Hanami.app).to have_received(:reload)
+      expect(stdout.string).to include("Reloaded in")
+    end
   end
 
   it "reads the config file given by the config option" do

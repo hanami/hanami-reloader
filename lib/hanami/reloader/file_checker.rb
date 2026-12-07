@@ -6,13 +6,16 @@ module Hanami
     #
     # Nothing runs in the background: files are stat'd when {#updated?} is called, which the
     # reloader does once per request. This needs no native extensions, behaves the same on every
-    # platform, and means a reload only ever happens between requests. Only the directories Hanami
-    # loads code from are walked, so the cost is proportional to the app rather than to the project
-    # (`node_modules/` and friends are never visited).
+    # platform, and means a reload only ever happens between requests. Only the watched directories
+    # are walked, so the cost is proportional to the app rather than to the project (`node_modules/`
+    # and friends are never visited).
     #
     # @api private
     class FileChecker
       # Directories whose contents {Hanami::Slice#reload} is able to pick up.
+      #
+      # These are the directories watched by default. An app can watch other directories by setting
+      # `config.reloader.watch_dirs`.
       WATCHED_DIRS = %w[app config lib slices].freeze
 
       # Ruby files and templates, plus YAML files such as translations.
@@ -51,8 +54,14 @@ module Hanami
 
       attr_reader :root
 
-      def initialize(root:)
+      # @param root [String, Pathname] the app root
+      # @param dirs [Array<String, Pathname>] the directories to watch, relative to the root or
+      #   absolute
+      def initialize(root:, dirs: WATCHED_DIRS)
         @root = Pathname(root)
+        # Expanded so that different spellings of a path (such as `lib` and `./lib`) name the same
+        # files, and those files are only stat'd once.
+        @dirs = dirs.map { |dir| @root.join(dir).expand_path }.uniq
         @globs = [
           File.join("**", "*.{#{WATCHED_EXTENSIONS.join(",")}}"),
           File.join("**", "{#{WATCHED_ANY_FILE_DIRS.join(",")}}", "**", "*")
@@ -121,18 +130,20 @@ module Hanami
 
       def reloadable_signature
         # A template with a watched extension matches both globs, so remove the duplicates.
-        paths = WATCHED_DIRS.flat_map { |dir|
-          @globs.flat_map { |glob| Dir.glob(root.join(dir, glob)) }
+        #
+        # One watched directory can also be inside another, which matches its files twice.
+        paths = @dirs.flat_map { |dir|
+          @globs.flat_map { |glob| Dir.glob(dir.join(glob)) }
         }.uniq
 
         # `config/app.rb` and settings files sit inside a watched directory but cannot be applied by
         # a reload, so they are excluded here and reported by {#restart_required} instead.
         # Otherwise every edit to them would both warn and trigger a reload that changes nothing.
-        signature(paths - restart_required_paths - Dir.glob(root.join(SETTINGS_GLOB)))
+        signature(paths - restart_required_paths - Dir.glob(root.expand_path.join(SETTINGS_GLOB)))
       end
 
       def restart_required_paths
-        @restart_required_paths ||= RESTART_REQUIRED_PATHS.map { |path| root.join(path).to_s }
+        @restart_required_paths ||= RESTART_REQUIRED_PATHS.map { |path| root.join(path).expand_path.to_s }
       end
 
       # Keyed by the relative path so a change can be reported by name, and tracked individually so

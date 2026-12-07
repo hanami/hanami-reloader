@@ -142,6 +142,76 @@ RSpec.describe Hanami::Reloader::FileChecker do
       expect(file_checker.updated?).to be(false)
     end
 
+    context "with configured dirs" do
+      subject(:file_checker) { described_class.new(root: dir, dirs: dirs) }
+
+      let(:dirs) { %w[app config lib slices auth_app] }
+
+      it "sees a change in an added directory" do
+        write("auth_app/rodauth_app.rb")
+        file_checker
+        touch("auth_app/rodauth_app.rb")
+
+        expect(file_checker.updated?).to be(true)
+      end
+
+      it "sees a file added to a directory that did not exist when the server started" do
+        file_checker
+        write("auth_app/rodauth_app.rb")
+
+        expect(file_checker.updated?).to be(true)
+      end
+
+      it "applies the same extension rules as the default directories" do
+        file_checker
+        write("auth_app/assets/app.js", "content")
+        write("auth_app/templates/login.html.liquid", "content")
+
+        expect(file_checker.updated?).to be(true)
+
+        file_checker.commit!
+        touch("auth_app/assets/app.js")
+
+        expect(file_checker.updated?).to be(false)
+      end
+
+      it "still watches the default directories that are kept" do
+        file_checker
+        touch("app/greeter.rb")
+
+        expect(file_checker.updated?).to be(true)
+      end
+
+      it "does not watch a default directory that is left out" do
+        checker = described_class.new(root: dir, dirs: %w[auth_app])
+        touch("app/greeter.rb")
+
+        expect(checker.updated?).to be(false)
+      end
+
+      it "accepts absolute paths and Pathnames" do
+        other = Pathname(Dir.mktmpdir)
+        other.join("thing.rb").write("")
+        checker = described_class.new(root: dir, dirs: [other, other.to_s])
+
+        time = Time.now + 10
+        File.utime(time, time, other.join("thing.rb"))
+
+        expect(checker.updated?).to be(true)
+      ensure
+        FileUtils.remove_entry(other)
+      end
+
+      it "still leaves config/app.rb to restart_required, however config is spelled" do
+        write("config/app.rb")
+        checker = described_class.new(root: dir, dirs: %w[./config config/])
+        touch("config/app.rb")
+
+        expect(checker.updated?).to be(false)
+        expect(checker.restart_required).to eq(["config/app.rb"])
+      end
+    end
+
     it "does not treat config/app.rb as reloadable, since a reload cannot apply it" do
       write("config/app.rb")
       w = described_class.new(root: dir)

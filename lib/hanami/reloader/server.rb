@@ -56,7 +56,12 @@ module Hanami
           return app
         end
 
-        Middleware.new(app, file_checker: FileChecker.new(root: Hanami.app.root), stdout: @stdout)
+        file_checker = FileChecker.new(
+          root: Hanami.app.root,
+          dirs: Hanami.app.config.reloader.watch_dirs
+        )
+
+        Middleware.new(app, file_checker:, stdout: @stdout)
       end
     end
   end
