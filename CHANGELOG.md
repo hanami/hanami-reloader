@@ -13,6 +13,8 @@ and this project adheres to [Break Versioning](https://www.taoensso.com/break-ve
 
 ### Changed
 
+- Read `config.reloading.enabled` instead of `config.code_reloading` to decide whether to reload the app. This needs a Hanami version that has `config.reloading`. (@timriley)
+
 ### Deprecated
 
 ### Removed
