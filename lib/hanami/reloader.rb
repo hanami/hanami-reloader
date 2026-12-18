@@ -16,7 +16,7 @@ module Hanami
         loader.push_dir(root)
         loader.ignore(
           "#{root}/hanami-reloader.rb",
-          "#{root}/hanami/controller/version.rb"
+          "#{root}/hanami/reloader/version.rb"
         )
       end
     end
@@ -25,7 +25,6 @@ module Hanami
     require_relative "reloader/version"
 
     if Hanami::CLI.within_hanami_app?
-      Hanami::CLI.after "install", Commands::Install
       Hanami::CLI.register "server", Commands::Server
     end
   end
