@@ -5,30 +5,6 @@ require "hanami/port"
 module Hanami
   module Reloader
     module Commands
-      # Removes configuration left behind by previous versions of hanami-reloader.
-      #
-      # Reloading no longer runs through Guard, so the `Guardfile` it used to generate is now
-      # dead weight. Nothing is generated in its place: the reloader is wired up by the `server`
-      # command below, with no per-app configuration.
-      #
-      # @api private
-      # @since 2.1.0
-      class Install < Hanami::CLI::Command
-        # @api private
-        # @since 3.1.0
-        GUARDFILE = "Guardfile"
-
-        desc "Remove obsolete code reloading configuration"
-
-        def call
-          return unless fs.exist?(GUARDFILE)
-          return unless fs.read(GUARDFILE).include?("guard \"puma\"")
-
-          fs.delete(GUARDFILE)
-          puts "Removed #{GUARDFILE} (code reloading no longer uses Guard)"
-        end
-      end
-
       # Override `hanami server` to reload the app in place instead of restarting it.
       #
       # The app is built from `config.ru` here rather than by the Rack server, so that it can be
