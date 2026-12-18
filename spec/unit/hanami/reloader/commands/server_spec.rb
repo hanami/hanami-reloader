@@ -83,6 +83,82 @@ RSpec.describe Hanami::Reloader::Commands::Server do
           end
         end
       end
+
+      describe "host" do
+        let(:hanami_env) { "development" }
+        let(:hanami_host) { nil }
+
+        around do |example|
+          original = ENV.to_h.slice("HANAMI_ENV", "HANAMI_HOST")
+
+          ENV["HANAMI_ENV"] = hanami_env
+          hanami_host ? ENV["HANAMI_HOST"] = hanami_host : ENV.delete("HANAMI_HOST")
+
+          example.run
+        ensure
+          ENV.delete("HANAMI_ENV")
+          ENV.delete("HANAMI_HOST")
+          ENV.update(original)
+        end
+
+        context "in development" do
+          it "serves on localhost" do
+            command.call(**args)
+
+            expect(captured[:host]).to eq("localhost")
+          end
+
+          context "with a host CLI option" do
+            let(:args) { super().merge(host: "0.0.0.0") }
+
+            it "serves on that host" do
+              command.call(**args)
+
+              expect(captured[:host]).to eq("0.0.0.0")
+            end
+          end
+
+          context "with HANAMI_HOST set" do
+            let(:hanami_host) { "127.0.0.2" }
+
+            it "serves on the environment's host" do
+              command.call(**args)
+
+              expect(captured[:host]).to eq("127.0.0.2")
+            end
+
+            context "with a host CLI option" do
+              let(:args) { super().merge(host: "0.0.0.0") }
+
+              it "lets the CLI option win" do
+                command.call(**args)
+
+                expect(captured[:host]).to eq("0.0.0.0")
+              end
+            end
+          end
+        end
+
+        context "in an environment other than development" do
+          let(:hanami_env) { "test" }
+
+          it "does not choose a host" do
+            command.call(**args)
+
+            expect(captured[:host]).to be(nil)
+          end
+
+          context "with HANAMI_HOST set" do
+            let(:hanami_host) { "127.0.0.2" }
+
+            it "serves on the environment's host" do
+              command.call(**args)
+
+              expect(captured[:host]).to eq("127.0.0.2")
+            end
+          end
+        end
+      end
     end
 
     context "with code reloading disabled" do

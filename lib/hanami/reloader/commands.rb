@@ -43,18 +43,18 @@ module Hanami
 
         desc "Start Hanami app server"
 
-        example [
-          "--no-code-reloading # Disable code reloading"
-        ]
+        example "--no-code-reloading", "Disable code reloading"
 
-        def call(port: Hanami::Port::DEFAULT, **args)
-          return super(port: port, **args) unless code_reloading?(**args)
+        def call(port: Hanami::Port::DEFAULT, host: nil, **args)
+          return super(port:, host:, **args) unless code_reloading?(**args)
 
           # Keeps HANAMI_PORT in step with an explicit `--port`, then resolves the port the same
           # way the command we're replacing does, so a port set in `.env` is still honoured.
           Hanami::Port.call!(port)
 
-          reloading_server.call(**args, port: Hanami::Port[port])
+          # Resolves the host with the same (private) method as the command we're replacing, so
+          # `--host`, `HANAMI_HOST` and the localhost default in development all still apply.
+          reloading_server.call(**args, port: Hanami::Port[port], host: host || default_host)
         end
 
         private
