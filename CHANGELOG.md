@@ -31,7 +31,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - A `Guardfile` is no longer needed, because code reloading needs no per-app configuration. `hanami install` no longer generates one. Delete your old `Guardfile`, and remove `guard` and `guard-puma` from your `Gemfile` if you listed them there. (@afomera in #37, @timriley in #45)
 - With code reloading on, `hanami server` (and so `hanami dev`) chooses its host the same way as Hanami CLI's own `hanami server`: from `--host`, then `HANAMI_HOST`, then localhost in development. So in development, the dev server now listens on localhost only. Set `HANAMI_HOST` or pass `--host` to listen on another address, such as `0.0.0.0` inside a container. (@timriley in #44)
 - Support Hanami CLI's move to Dry CLI 2. The `server` command now uses the `stdout` and `stderr` streams from Dry CLI, and no longer overrides `#initialize`. (@afomera in #38, @timriley in #39)
-- Depend on `rack` `>= 3.0`. (@afomera in #37)
 
 ### Deprecated
 
