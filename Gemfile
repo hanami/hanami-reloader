@@ -10,6 +10,10 @@ unless ENV["CI"]
   gem "yard", require: false
 end
 
+if ENV["RACK_MATRIX_VALUE"]
+  gem "rack", ENV["RACK_MATRIX_VALUE"]
+end
+
 gem "hanami-utils", github: "hanami/utils", branch: "main"
 gem "hanami-cli", github: "hanami/cli", branch: "main"
 gem "dry-cli", github: "dry-rb/dry-cli", branch: "main"

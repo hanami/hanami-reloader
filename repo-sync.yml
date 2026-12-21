@@ -3,6 +3,9 @@ name:
   constant: Hanami::Reloader
   title: Hanami Reloader
 github_org: hanami
+ci:
+  matrix:
+    rack: ["~> 2.0", "~> 3.0"]
 gemspec:
   authors: ["Hanakai team"]
   email: ["info@hanakai.org"]
@@ -10,5 +13,5 @@ gemspec:
   homepage: "https://hanamirb.org"
   runtime_dependencies:
     - ["hanami-cli", "~> 3.1.0.rc"]
-    - ["rack", ">= 3.0"]
+    - ["rack", ">= 2.2.16"]
     - ["zeitwerk", "~> 2.6"]
