@@ -8,6 +8,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Added
 
+### Changed
+
+### Deprecated
+
+### Removed
+
+### Fixed
+
+### Security
+
+[Unreleased]: https://github.com/hanami/hanami-reloader/compare/v3.1.0...main
+
+## [3.1.0] - 2026-12-21
+
+### Added
+
 - Reload the app's code in place, instead of restarting the server through Guard. (@afomera in #37 and #43, @timriley in #42 and #43)
 
     `hanami server` now wraps the app in a Rack middleware that checks the app's source files once per request and reloads via `Hanami::Slice#reload` before dispatching, so the process stays up and requests are served from freshly loaded code.
@@ -32,18 +48,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - With code reloading on, `hanami server` (and so `hanami dev`) chooses its host the same way as Hanami CLI's own `hanami server`: from `--host`, then `HANAMI_HOST`, then localhost in development. So in development, the dev server now listens on localhost only. Set `HANAMI_HOST` or pass `--host` to listen on another address, such as `0.0.0.0` inside a container. (@timriley in #44)
 - Support Hanami CLI's move to Dry CLI 2. The `server` command now uses the `stdout` and `stderr` streams from Dry CLI, and no longer overrides `#initialize`. (@afomera in #38, @timriley in #39)
 
-### Deprecated
-
 ### Removed
 
 - **Breaking:** Remove the `--guardfile` option from `hanami server`. Remove it from your scripts and `Procfile.dev`, if you use it. (@afomera in #37)
 - Drop the `guard` and `guard-puma` dependencies, which are no longer used. (@afomera in #37)
 
-### Fixed
-
-### Security
-
-[Unreleased]: https://github.com/hanami/hanami-reloader/compare/v3.0.0...main
+[3.1.0]: https://github.com/hanami/hanami-reloader/compare/v3.0.0...v3.1.0
 
 ## [3.1.0.rc1] - 2026-11-27
 
