@@ -1,10 +1,7 @@
 # frozen_string_literal: true
 
 require "hanami/cli/server"
-
-# Require all of rack: on Rack 2, `Rack::Builder.parse_file` uses `Rack::Server`, which is only
-# set up by requiring `rack`.
-require "rack"
+require "rack/builder"
 
 module Hanami
   module Reloader
@@ -33,26 +30,12 @@ module Hanami
         ]
 
         # Read here rather than by the caller, so a `--config` option is honoured.
-        rack_options[:app] = wrap(load_app(rack_options.fetch(:config)))
+        rack_options[:app] = wrap(Rack::Builder.parse_file(rack_options.fetch(:config)))
 
         rack_server.start(rack_options)
       end
 
       private
-
-      # Reads the rack config file and returns its app.
-      #
-      # Rack 3 returns only the app. Rack 2 returns `[app, options]`, where the options come from a
-      # deprecated Rack 2 feature (setting server options in a comment on the file's first line).
-      # Rack 3 removed that feature, and the reloader ignores those options.
-      #
-      # @return [#call]
-      def load_app(path)
-        parsed = Rack::Builder.parse_file(path)
-
-        # A rack app is never an array, so an array can only be Rack 2's `[app, options]`.
-        parsed.is_a?(Array) ? parsed.first : parsed
-      end
 
       # The app is only available once the rack config file has been read, so this is the first
       # point at which its config can be consulted.
